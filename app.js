@@ -72,43 +72,120 @@
     toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
   }
 
-  // TTS Engine (ja-JP)
+  // TTS Engine (ja-JP): Online HD (/api/tts -> Google TTS) + Fallback Web Speech API
   let jpVoice = null;
+  const audioCache = new Map();
+  const ttsAudioEl = document.createElement('audio');
+  ttsAudioEl.setAttribute('referrerpolicy', 'no-referrer');
+  ttsAudioEl.preload = 'auto';
+  let activeAudioRequestId = 0;
+
   function detectJapaneseVoice() {
+    const statusEl = document.getElementById('tts-status');
     if (!('speechSynthesis' in window)) {
-      document.getElementById('tts-status').textContent = 'Browser ini belum mendukung Web Speech API (TTS).';
+      statusEl.textContent = 'Audio Online HD aktif (/api/tts). Browser tidak mendukung Web Speech API lokal.';
       return;
     }
     const voices = window.speechSynthesis.getVoices();
     jpVoice = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('ja')) || null;
-    const statusEl = document.getElementById('tts-status');
     if (jpVoice) {
-      statusEl.textContent = `Aktif: ${jpVoice.name} (${jpVoice.lang})`;
-    } else if (voices.length > 0) {
-      statusEl.textContent = 'Suara khusus ja-JP belum terdeteksi; browser akan memakai suara default untuk teks Jepang. (Di Windows, tambahkan paket bahasa Japanese di Settings jika perlu suara lebih natural.)';
+      statusEl.textContent = `Audio Online HD (/api/tts) + Suara lokal terdeteksi: ${jpVoice.name} (${jpVoice.lang})`;
     } else {
-      statusEl.textContent = 'Menunggu daftar suara browser...';
+      statusEl.textContent = 'Menggunakan Audio Online HD (/api/tts). Suara lokal ja-JP Windows/Brave tidak terpasang.';
     }
   }
 
   if ('speechSynthesis' in window) {
     detectJapaneseVoice();
     window.speechSynthesis.onvoiceschanged = detectJapaneseVoice;
+  } else {
+    detectJapaneseVoice();
   }
 
-  function speakJP(text, onEnd) {
+  function speakWithBrowserTTS(text, onEnd) {
     if (!('speechSynthesis' in window)) {
-      showToast('Browser tidak mendukung suara otomatis.');
+      showToast('Gagal memutar audio. Periksa koneksi internet atau volume perangkat.');
       if (onEnd) onEnd();
       return;
     }
     window.speechSynthesis.cancel();
+    window.speechSynthesis.resume();
     const utter = new SpeechSynthesisUtterance(text);
     utter.lang = 'ja-JP';
     if (jpVoice) utter.voice = jpVoice;
     utter.rate = state.speechRate;
-    if (onEnd) utter.onend = onEnd;
-    window.speechSynthesis.speak(utter);
+    utter.onend = () => { if (onEnd) onEnd(); };
+    utter.onerror = () => {
+      showToast('Suara browser ja-JP belum tersedia. Pastikan koneksi internet aktif untuk Audio HD.');
+      if (onEnd) onEnd();
+    };
+    setTimeout(() => window.speechSynthesis.speak(utter), 20);
+  }
+
+  function playAudioUrl(url, onEnd, onFail) {
+    ttsAudioEl.pause();
+    ttsAudioEl.currentTime = 0;
+    ttsAudioEl.src = url;
+    ttsAudioEl.playbackRate = state.speechRate;
+    ttsAudioEl.onended = () => {
+      ttsAudioEl.onended = null;
+      ttsAudioEl.onerror = null;
+      if (onEnd) onEnd();
+    };
+    ttsAudioEl.onerror = () => {
+      ttsAudioEl.onended = null;
+      ttsAudioEl.onerror = null;
+      if (onFail) onFail();
+    };
+    const p = ttsAudioEl.play();
+    if (p && typeof p.catch === 'function') {
+      p.catch(() => {
+        if (onFail) onFail();
+      });
+    }
+  }
+
+  async function speakJP(text, onEnd) {
+    const cleanText = String(text || '').trim();
+    if (!cleanText) {
+      if (onEnd) onEnd();
+      return;
+    }
+
+    const reqId = ++activeAudioRequestId;
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    ttsAudioEl.pause();
+
+    // 1. Play cached blob URL immediately if already fetched
+    if (audioCache.has(cleanText)) {
+      playAudioUrl(audioCache.get(cleanText), onEnd, () => speakWithBrowserTTS(cleanText, onEnd));
+      return;
+    }
+
+    // 2. Try first-party Vercel /api/tts when hosted on http(s)
+    if (window.location.protocol.startsWith('http')) {
+      try {
+        const res = await fetch(`/api/tts?q=${encodeURIComponent(cleanText)}`);
+        if (reqId !== activeAudioRequestId) return;
+        if (res.ok) {
+          const blob = await res.blob();
+          if (blob.size > 0) {
+            const objUrl = URL.createObjectURL(blob);
+            audioCache.set(cleanText, objUrl);
+            playAudioUrl(objUrl, onEnd, () => speakWithBrowserTTS(cleanText, onEnd));
+            return;
+          }
+        }
+      } catch {
+        // Fall through to direct Google TTS / browser TTS
+      }
+    }
+
+    if (reqId !== activeAudioRequestId) return;
+
+    // 3. Direct Google TTS fallback (works on file:// or local static server without /api)
+    const directUrl = `https://translate.google.com/translate_tts?ie=UTF-8&tl=ja&client=tw-ob&q=${encodeURIComponent(cleanText.slice(0, 200))}`;
+    playAudioUrl(directUrl, onEnd, () => speakWithBrowserTTS(cleanText, onEnd));
   }
 
   // Navigation
