@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NihongoZero — Belajar Bahasa Jepang dari 0 Secara Cepat</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- HEADER -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge">あ</div>
+        <div>
+          <h1>NihongoZero</h1>
+          <p class="brand-sub">Dari 0 ke Ngobrol &amp; N5 — Tanpa Bingung</p>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <div class="stat-pill" title="Streak harian">
+          <span>🔥</span> <strong id="stat-streak">0</strong> hari
+        </div>
+        <div class="stat-pill" title="Total XP latihan">
+          <span>⚡</span> <strong id="stat-xp">0</strong> XP
+        </div>
+        <button id="btn-toggle-romaji" class="ctrl-btn active" title="Matikan jika sudah hafal Hiragana/Katakana">
+          Romaji: <strong id="romaji-label">ON</strong>
+        </button>
+        <button id="btn-toggle-speed" class="ctrl-btn" title="Ubah kecepatan suara Jepang">
+          🔊 <strong id="speed-label">1.0x</strong>
+        </button>
+        <button id="btn-toggle-theme" class="ctrl-btn icon-only" title="Ganti mode terang/gelap">
+          🌙
+        </button>
+      </div>
+    </header>
+
+    <!-- NAV TABS -->
+    <nav class="main-nav" aria-label="Menu utama">
+      <button class="nav-tab active" data-tab="roadmap">🗺️ Mulai dari 0</button>
+      <button class="nav-tab" data-tab="kana">あ Kana Dojo</button>
+      <button class="nav-tab" data-tab="srs">🧠 Flashcard SRS <span id="srs-due-badge" class="badge">0</span></button>
+      <button class="nav-tab" data-tab="grammar">🧩 Lab Kalimat</button>
+      <button class="nav-tab" data-tab="roleplay">🎙️ Roleplay</button>
+      <button class="nav-tab" data-tab="ai">🤖 Partner AI Tutor</button>
+    </nav>
+
+    <!-- MAIN CONTENT -->
+    <main class="content">
+      <!-- TAB 1: ROADMAP / MULAI DARI 0 -->
+      <section id="tab-roadmap" class="tab-panel active">
+        <div class="hero-card">
+          <div class="hero-left">
+            <span class="pill-tag">Rekomendasi Hari Ini</span>
+            <h2 id="today-title">Hari 1: Vokal Dasar &amp; Salam Pertama</h2>
+            <p id="today-desc">Kuasai 5 vokal Jepang (あいうえお) dan 5 salam wajib agar langsung bisa menyapa.</p>
+            <ul id="today-tasks" class="task-list"></ul>
+            <div class="hero-actions">
+              <button id="btn-start-today" class="btn primary">🚀 Mulai Latihan Sekarang</button>
+              <button id="btn-complete-today" class="btn secondary">✅ Tandai Hari Ini Selesai</button>
+            </div>
+          </div>
+          <div class="hero-right">
+            <div class="progress-box">
+              <div class="progress-ring-wrap">
+                <div class="progress-value" id="roadmap-pct">0%</div>
+                <div class="progress-caption">Target 30 Hari</div>
+              </div>
+              <div class="mini-stats">
+                <div><span id="stat-days-done">0</span>/30 Hari Selesai</div>
+                <div><span id="stat-cards-mastered">0</span> Kartu Dikuasai</div>
+                <div><span id="stat-kana-quiz">0</span> Kuis Kana Lulus</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="guide-banner">
+          <strong>💡 Cara Belajar Tercepat (15–25 menit/hari):</strong>
+          <span>1) Kerjakan Flashcard SRS yang jatuh tempo → 2) Ikuti 1 langkah di Peta Jalan → 3) Matikan Romaji di minggu ke-2 → 4) Klik tab <b>Partner AI Tutor</b> untuk latihan ngobrol &amp; evaluasi bareng saya!</span>
+        </div>
+
+        <div class="section-header">
+          <h3>Peta Jalan 30 Hari (Dari Nol Total)</h3>
+          <div class="phase-filters" id="phase-filters">
+            <button class="chip active" data-phase="all">Semua (30 Hari)</button>
+            <button class="chip" data-phase="1">Fase 1: Hiragana</button>
+            <button class="chip" data-phase="2">Fase 2: Katakana</button>
+            <button class="chip" data-phase="3">Fase 3: Pola Kalimat</button>
+            <button class="chip" data-phase="4">Fase 4: Kanji &amp; Lancar</button>
+          </div>
+        </div>
+
+        <div id="roadmap-grid" class="roadmap-grid"></div>
+      </section>
+
+      <!-- TAB 2: KANA DOJO -->
+      <section id="tab-kana" class="tab-panel">
+        <div class="panel-toolbar">
+          <div class="segmented" id="kana-script-switch">
+            <button class="seg-btn active" data-script="hiragana">Hiragana (あいう)</button>
+            <button class="seg-btn" data-script="katakana">Katakana (アイウ)</button>
+          </div>
+          <div class="segmented" id="kana-mode-switch">
+            <button class="seg-btn active" data-mode="learn">📖 Belajar &amp; Tulis</button>
+            <button class="seg-btn" data-mode="quiz">🎯 Kuis Cepat</button>
+          </div>
+        </div>
+
+        <div class="row-selector" id="kana-row-selector"></div>
+
+        <!-- LEARN + DRAW MODE -->
+        <div id="kana-learn-view" class="kana-workspace">
+          <div class="kana-grid-card">
+            <div class="card-head">
+              <h3 id="kana-row-title">Baris A (あいうえお)</h3>
+              <button id="btn-play-row" class="btn small">🔊 Putar Semua Baris Ini</button>
+            </div>
+            <div id="kana-cards-grid" class="kana-cards-grid"></div>
+          </div>
+
+          <div class="kana-detail-card">
+            <div class="kana-hero-char">
+              <div id="kana-active-char" class="big-jp">あ</div>
+              <div class="kana-hero-meta">
+                <div class="kana-romaji-big" id="kana-active-romaji">a</div>
+                <button id="btn-speak-kana" class="btn primary small">🔊 Dengar Suara</button>
+              </div>
+            </div>
+            <div class="kana-tip-box">
+              <div><strong>Cara Baca:</strong> <span id="kana-active-tip">-</span></div>
+              <div><strong>Jembatan Keledai:</strong> <span id="kana-active-mnem">-</span></div>
+            </div>
+
+            <div class="draw-box">
+              <div class="draw-head">
+                <strong>✍️ Latihan Tulis (Kanvas)</strong>
+                <div class="draw-actions">
+                  <button id="btn-toggle-ghost" class="btn tiny">👁️ Contoh</button>
+                  <button id="btn-clear-canvas" class="btn tiny">🗑️ Hapus</button>
+                </div>
+              </div>
+              <div class="canvas-wrap">
+                <div id="canvas-ghost" class="canvas-ghost">あ</div>
+                <canvas id="kana-canvas" width="260" height="260"></canvas>
+              </div>
+              <p class="muted-small">Tulis menggunakan mouse atau jari. Ucapkan bunyinya keras-keras sambil menulis agar cepat menempel!</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- QUIZ MODE -->
+        <div id="kana-quiz-view" class="quiz-box hidden">
+          <div class="quiz-controls">
+            <label>Jenis Kuis:
+              <select id="kana-quiz-type">
+                <option value="read">Lihat Huruf → Pilih Romaji</option>
+                <option value="listen">🔊 Dengar Suara → Pilih Huruf (Latihan Telinga)</option>
+                <option value="reverse">Lihat Romaji → Pilih Huruf</option>
+              </select>
+            </label>
+            <label>Cakupan:
+              <select id="kana-quiz-scope">
+                <option value="row">Hanya Baris Terpilih</option>
+                <option value="basic">Semua 46 Huruf Dasar</option>
+                <option value="all">Semua (Termasuk Dakuten &amp; Kombinasi)</option>
+              </select>
+            </label>
+            <button id="btn-start-kana-quiz" class="btn primary small">🔄 Soal Baru</button>
+          </div>
+
+          <div class="quiz-stage">
+            <div class="quiz-score-bar">
+              <span>Benar: <strong id="kq-correct">0</strong></span>
+              <span>Salah: <strong id="kq-wrong">0</strong></span>
+              <span>Akurasi: <strong id="kq-acc">0%</strong></span>
+            </div>
+            <div id="kq-prompt" class="kq-prompt">あ</div>
+            <button id="kq-audio-btn" class="btn secondary hidden">🔊 Putar Suara Soal</button>
+            <div id="kq-options" class="kq-options"></div>
+            <div id="kq-feedback" class="quiz-feedback"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: SRS FLASHCARDS -->
+      <section id="tab-srs" class="tab-panel">
+        <div class="srs-header">
+          <div class="deck-selector" id="deck-selector"></div>
+          <div class="srs-stats-bar">
+            <span>Jatuh Tempo: <strong id="srs-due-count">0</strong></span>
+            <span>Baru: <strong id="srs-new-count">0</strong></span>
+            <span>Dikuasai: <strong id="srs-mastered-count">0</strong></span>
+          </div>
+        </div>
+
+        <div id="srs-stage" class="srs-stage">
+          <div id="srs-card" class="flashcard" tabindex="0">
+            <div class="flashcard-inner">
+              <div class="flashcard-front">
+                <span class="card-deck-tag" id="fc-deck-tag">Salam</span>
+                <div class="fc-jp" id="fc-front-jp">おはようございます</div>
+                <div class="fc-romaji romaji-text" id="fc-front-romaji">ohayou gozaimasu</div>
+                <button id="fc-btn-audio" class="btn small secondary" type="button">🔊 Putar Suara</button>
+                <div class="fc-hint">Klik kartu atau tekan [Spasi] untuk membuka arti</div>
+              </div>
+              <div class="flashcard-back">
+                <span class="card-deck-tag" id="fc-deck-tag-back">Arti &amp; Contoh</span>
+                <div class="fc-meaning" id="fc-back-meaning">Selamat pagi (sopan)</div>
+                <div class="fc-extra" id="fc-back-extra"></div>
+                <div class="fc-example" id="fc-back-example">
+                  <div class="ex-jp" id="fc-ex-jp"></div>
+                  <div class="ex-id" id="fc-ex-id"></div>
+                  <button id="fc-btn-ex-audio" class="btn tiny" type="button">🔊 Dengar Contoh Kalimat</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="srs-reveal-wrap" class="srs-actions">
+            <button id="btn-srs-flip" class="btn primary large">Lihat Arti (Spasi)</button>
+          </div>
+
+          <div id="srs-rate-wrap" class="srs-rate-grid hidden">
+            <button class="rate-btn again" data-quality="1">
+              <strong>Lupa</strong>
+              <span>Ulangi &lt; 1 menit [1]</span>
+            </button>
+            <button class="rate-btn hard" data-quality="2">
+              <strong>Susah</strong>
+              <span id="hint-hard">10 menit [2]</span>
+            </button>
+            <button class="rate-btn good" data-quality="3">
+              <strong>Ingat</strong>
+              <span id="hint-good">1 hari [3]</span>
+            </button>
+            <button class="rate-btn easy" data-quality="4">
+              <strong>Mudah</strong>
+              <span id="hint-easy">4 hari [4]</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="srs-done-view" class="empty-state hidden">
+          <div class="empty-icon">🎉</div>
+          <h3>Semua kartu jatuh tempo di dek ini sudah selesai!</h3>
+          <p>Otakmu butuh jeda agar ingatan makin kuat. Kamu bisa ganti dek lain atau ulangi kartu kapan saja.</p>
+          <button id="btn-srs-cram" class="btn secondary">🔁 Latihan Ulang Semua Kartu Dek Ini</button>
+        </div>
+
+        <details class="vocab-browser">
+          <summary>📚 Lihat Daftar Semua Kosakata / Kanji di Dek Ini</summary>
+          <div id="vocab-list-table" class="vocab-list-table"></div>
+        </details>
+      </section>
+
+      <!-- TAB 4: GRAMMAR & PARTICLE LAB -->
+      <section id="tab-grammar" class="tab-panel">
+        <div class="panel-toolbar">
+          <div class="segmented" id="grammar-mode-switch">
+            <button class="seg-btn active" data-gmode="lessons">📘 Pola Kalimat Inti (8 Pelajaran)</button>
+            <button class="seg-btn" data-gmode="drill">⚡ Latihan Partikel &amp; Susun Kalimat</button>
+          </div>
+        </div>
+
+        <div id="grammar-lessons-view" class="grammar-layout">
+          <aside class="grammar-sidebar" id="grammar-sidebar"></aside>
+          <article class="grammar-detail" id="grammar-detail"></article>
+        </div>
+
+        <div id="grammar-drill-view" class="quiz-box hidden">
+          <div class="quiz-score-bar">
+            <span>Soal: <strong id="gd-idx">1</strong>/<strong id="gd-total">15</strong></span>
+            <span>Skor Benar: <strong id="gd-score">0</strong></span>
+            <button id="btn-gd-reset" class="btn tiny">🔄 Acak Ulang</button>
+          </div>
+          <div id="gd-stage" class="gd-stage"></div>
+        </div>
+      </section>
+
+      <!-- TAB 5: ROLEPLAY & SHADOWING -->
+      <section id="tab-roleplay" class="tab-panel">
+        <div class="roleplay-layout">
+          <aside class="rp-sidebar">
+            <h3>Pilih Skenario</h3>
+            <div id="rp-list" class="rp-list"></div>
+          </aside>
+
+          <div class="rp-stage">
+            <div class="rp-head">
+              <div>
+                <span class="pill-tag" id="rp-level">Hari 1–7</span>
+                <h2 id="rp-title">Perkenalan Diri</h2>
+                <p id="rp-context" class="muted"></p>
+              </div>
+              <div class="rp-controls">
+                <button id="btn-rp-play-all" class="btn primary small">▶️ Putar Percakapan</button>
+                <button id="btn-rp-hide-b" class="btn secondary small">🙈 Mode Roleplay (Sembunyikan Teks Kamu)</button>
+              </div>
+            </div>
+
+            <div id="rp-lines" class="rp-lines"></div>
+
+            <div class="voice-check-box">
+              <div>
+                <strong>🎤 Tes Pengucapan (Opsional)</strong>
+                <p class="muted-small">Klik tombol mikrofon lalu ucapkan salah satu kalimat Jepang di atas untuk mengecek apakah pengenalan suara mengenalinya.</p>
+              </div>
+              <div class="voice-actions">
+                <button id="btn-voice-test" class="btn secondary small">🎤 Mulai Bicara (ja-JP)</button>
+                <span id="voice-result" class="voice-result">Belum dicoba.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 6: AI TUTOR HUB -->
+      <section id="tab-ai" class="tab-panel">
+        <div class="ai-grid">
+          <div class="card">
+            <span class="pill-tag">Belajar Mandiri + AI Tutor</span>
+            <h2>🤖 Hubungkan dengan Tutor AI Kamu</h2>
+            <p>Karena kamu belajar tanpa guru manusia dan hanya dibimbing oleh saya (AI), gunakan tombol di bawah untuk membuat <b>prompt siap tempel</b> yang sudah berisi progres belajarmu dari aplikasi ini!</p>
+
+            <div class="prompt-presets">
+              <button class="btn primary" data-prompt="quiz">📝 Buat Prompt: Uji &amp; Kuis Level Saya Sekarang</button>
+              <button class="btn secondary" data-prompt="roleplay">💬 Buat Prompt: Simulasi Ngobrol Sesuai Kosakata Saya</button>
+              <button class="btn secondary" data-prompt="weak">🎯 Buat Prompt: Fokus Latih Kartu yang Sering Lupa</button>
+              <button class="btn secondary" data-prompt="correct">✍️ Buat Prompt: Koreksi Kalimat Buatan Saya</button>
+            </div>
+
+            <label class="textarea-label" for="ai-prompt-output">Prompt Siap Copy &amp; Kirim ke Chat AI:</label>
+            <textarea id="ai-prompt-output" rows="9" readonly></textarea>
+            <div class="row-actions">
+              <button id="btn-copy-prompt" class="btn primary">📋 Copy Prompt</button>
+              <span id="copy-status" class="muted"></span>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>💾 Cadangkan / Pindah Data Belajar</h3>
+            <p class="muted">Semua progres (XP, streak, hari selesai, jadwal SRS) tersimpan otomatis di browser ini. Kamu bisa mengunduh cadangan JSON kapan saja.</p>
+            <div class="row-actions">
+              <button id="btn-export-data" class="btn secondary">⬇️ Export Backup (.json)</button>
+              <label class="btn secondary file-btn">
+                ⬆️ Import Backup
+                <input type="file" id="input-import-data" accept=".json" hidden />
+              </label>
+            </div>
+            <hr class="divider" />
+            <h4>⚠️ Reset Progres</h4>
+            <p class="muted-small">Hanya gunakan jika ingin mengulang semua catatan dari 0.</p>
+            <button id="btn-reset-all" class="btn danger small">🗑️ Reset Semua Progres</button>
+            <hr class="divider" />
+            <h4>🔊 Status Suara Jepang (TTS)</h4>
+            <p id="tts-status" class="muted-small">Mengecek suara Jepang di browser...</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="data/kana.js"></script>
+  <script src="data/curriculum.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
