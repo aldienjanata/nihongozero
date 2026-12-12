@@ -141,11 +141,15 @@
               <div class="draw-head">
                 <strong>✍️ Latihan Tulis (Kanvas)</strong>
                 <div class="draw-actions">
-                  <button id="btn-toggle-ghost" class="btn tiny">👁️ Contoh</button>
+                  <button id="btn-animate-stroke" class="btn tiny primary">▶️ Contoh Tulis</button>
+                  <button id="btn-toggle-ghost" class="btn tiny">👁️ Jiplak: ON</button>
                   <button id="btn-clear-canvas" class="btn tiny">🗑️ Hapus</button>
                 </div>
               </div>
+              <div id="stroke-anim-status" class="stroke-status muted-small">Ikuti angka 1, 2, 3... atau klik <b>Contoh Tulis</b> untuk animasi pelan.</div>
               <div class="canvas-wrap">
+                <div class="canvas-grid-lines" aria-hidden="true"></div>
+                <svg id="stroke-guide-svg" class="stroke-guide-svg" viewBox="0 0 109 109" aria-hidden="true"></svg>
                 <div id="canvas-ghost" class="canvas-ghost">あ</div>
                 <canvas id="kana-canvas" width="260" height="260"></canvas>
               </div>
@@ -369,6 +373,7 @@
   <div id="toast" class="toast hidden"></div>
 
   <script src="data/kana.js"></script>
+  <script src="data/kana-strokes.js"></script>
   <script src="data/curriculum.js"></script>
   <script src="app.js"></script>
 </body>

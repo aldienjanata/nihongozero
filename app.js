@@ -3,6 +3,7 @@
 
   const STORAGE_KEY = 'nihongo_zero_state_v1';
   const KANA = window.NIHONGO_KANA;
+  const STROKES = window.NIHONGO_STROKES || {};
   const DATA = window.NIHONGO_DATA;
 
   function todayStr() {
@@ -457,6 +458,175 @@
     renderKanaDetail();
   }
 
+  let strokeAnimToken = 0;
+
+  function getStrokeEntries(ch) {
+    const chars = Array.from(String(ch || ''));
+    const entries = [];
+    let counter = 1;
+
+    chars.forEach((c, idx) => {
+      const data = STROKES[c];
+      if (!data || !data.p) return;
+      let transform = '';
+      if (chars.length === 2) {
+        transform = idx === 0 ? 'translate(-8, 10) scale(0.72)' : 'translate(42, 34) scale(0.62)';
+      }
+      data.p.forEach((d, sIdx) => {
+        const numInfo = data.n && data.n[sIdx];
+        entries.push({
+          d,
+          transform,
+          numX: numInfo ? numInfo[0] : null,
+          numY: numInfo ? numInfo[1] : null,
+          num: counter++
+        });
+      });
+    });
+
+    return entries;
+  }
+
+  function createSvgEl(tag, attrs) {
+    const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    Object.entries(attrs || {}).forEach(([k, v]) => el.setAttribute(k, String(v)));
+    return el;
+  }
+
+  function renderStrokeGuide(ch) {
+    strokeAnimToken += 1;
+    const svg = document.getElementById('stroke-guide-svg');
+    const ghost = document.getElementById('canvas-ghost');
+    const statusEl = document.getElementById('stroke-anim-status');
+    const toggleBtn = document.getElementById('btn-toggle-ghost');
+    toggleBtn.textContent = showGhost ? '👁️ Jiplak: ON' : '👁️ Jiplak: OFF';
+
+    svg.style.zIndex = '1';
+    svg.innerHTML = '';
+
+    const entries = getStrokeEntries(ch);
+    if (entries.length === 0) {
+      ghost.textContent = ch;
+      ghost.style.opacity = showGhost ? '1' : '0';
+      statusEl.textContent = 'Contoh garis tidak tersedia untuk huruf ini.';
+      return;
+    }
+
+    ghost.style.opacity = '0';
+    statusEl.innerHTML = `Total <b>${entries.length} goresan</b>. Ikuti urutan angka atau klik <b>Contoh Tulis</b>.`;
+
+    if (!showGhost) return;
+
+    entries.forEach((entry) => {
+      const g = createSvgEl('g', entry.transform ? { transform: entry.transform } : {});
+      g.appendChild(createSvgEl('path', { d: entry.d, class: 'stroke-base' }));
+
+      if (entry.numX !== null && entry.numY !== null) {
+        const cx = Math.min(102, Math.max(7, entry.numX + 2));
+        const cy = Math.min(102, Math.max(7, entry.numY - 3));
+        g.appendChild(createSvgEl('circle', { cx, cy, r: 4.5, class: 'stroke-num-bg' }));
+        const txt = createSvgEl('text', { x: cx, y: cy, class: 'stroke-num-txt' });
+        txt.textContent = entry.num;
+        g.appendChild(txt);
+      }
+      svg.appendChild(g);
+    });
+  }
+
+  function animateStrokeOrder(ch) {
+    const entries = getStrokeEntries(ch);
+    const svg = document.getElementById('stroke-guide-svg');
+    const statusEl = document.getElementById('stroke-anim-status');
+    if (entries.length === 0) {
+      showToast('Data urutan goresan belum tersedia.');
+      return;
+    }
+
+    const token = ++strokeAnimToken;
+    svg.style.zIndex = '3';
+    svg.innerHTML = '';
+
+    // Background faint outline so learner sees the target shape
+    entries.forEach((entry) => {
+      const gBg = createSvgEl('g', entry.transform ? { transform: entry.transform } : {});
+      gBg.appendChild(createSvgEl('path', { d: entry.d, class: 'stroke-base' }));
+      svg.appendChild(gBg);
+    });
+
+    const animLayer = createSvgEl('g', {});
+    svg.appendChild(animLayer);
+
+    let step = 0;
+
+    function runNextStroke() {
+      if (token !== strokeAnimToken) return;
+      if (step >= entries.length) {
+        statusEl.innerHTML = `✅ Selesai (${entries.length} goresan)! Sekarang coba tulis di kanvas.`;
+        setTimeout(() => {
+          if (token === strokeAnimToken) renderStrokeGuide(ch);
+        }, 1200);
+        return;
+      }
+
+      const entry = entries[step];
+      statusEl.innerHTML = `✍️ <b>Goresan ${entry.num} dari ${entries.length}</b> — ikuti titik merah pelan-pelan...`;
+
+      const gStep = createSvgEl('g', entry.transform ? { transform: entry.transform } : {});
+      const pathEl = createSvgEl('path', { d: entry.d, class: 'stroke-anim active-stroke' });
+      gStep.appendChild(pathEl);
+
+      // Show stroke number badge at start point
+      let numGroup = null;
+      if (entry.numX !== null && entry.numY !== null) {
+        const cx = Math.min(102, Math.max(7, entry.numX + 2));
+        const cy = Math.min(102, Math.max(7, entry.numY - 3));
+        numGroup = createSvgEl('g', {});
+        numGroup.appendChild(createSvgEl('circle', { cx, cy, r: 4.8, class: 'stroke-num-bg' }));
+        const txt = createSvgEl('text', { x: cx, y: cy, class: 'stroke-num-txt' });
+        txt.textContent = entry.num;
+        numGroup.appendChild(txt);
+        gStep.appendChild(numGroup);
+      }
+
+      const penDot = createSvgEl('circle', { r: 4.2, class: 'stroke-pen-dot' });
+      gStep.appendChild(penDot);
+      animLayer.appendChild(gStep);
+
+      const totalLen = Math.max(1, pathEl.getTotalLength());
+      pathEl.style.strokeDasharray = `${totalLen}`;
+      pathEl.style.strokeDashoffset = `${totalLen}`;
+
+      // Slow readable duration proportional to stroke length (850ms - 1900ms)
+      const duration = Math.max(850, Math.min(1900, totalLen * 15));
+      const startTime = performance.now();
+
+      function frame(now) {
+        if (token !== strokeAnimToken) return;
+        const progress = Math.min(1, (now - startTime) / duration);
+        // Smooth ease-in-out
+        const eased = progress < 0.5 ? 2 * progress * progress : 1 - Math.pow(-2 * progress + 2, 2) / 2;
+        pathEl.style.strokeDashoffset = `${totalLen * (1 - eased)}`;
+
+        const pt = pathEl.getPointAtLength(totalLen * eased);
+        penDot.setAttribute('cx', pt.x);
+        penDot.setAttribute('cy', pt.y);
+
+        if (progress < 1) {
+          requestAnimationFrame(frame);
+        } else {
+          pathEl.classList.remove('active-stroke');
+          penDot.remove();
+          step += 1;
+          setTimeout(runNextStroke, 450);
+        }
+      }
+
+      requestAnimationFrame(frame);
+    }
+
+    runNextStroke();
+  }
+
   function renderKanaDetail() {
     const item = KANA.all.find((k) => k.id === activeKanaId) || KANA.basic[0];
     const ch = kanaScript === 'hiragana' ? item.h : item.k;
@@ -465,9 +635,7 @@
     document.getElementById('kana-active-tip').textContent = item.tip || '-';
     const mnem = kanaScript === 'hiragana' ? (item.mnemH || item.tip) : (item.mnemK || item.tip);
     document.getElementById('kana-active-mnem').textContent = mnem || 'Perhatikan perubahan tanda petik/kombinasinya.';
-    const ghost = document.getElementById('canvas-ghost');
-    ghost.textContent = ch;
-    ghost.style.opacity = showGhost ? '1' : '0';
+    renderStrokeGuide(ch);
     clearKanaCanvas();
   }
 
@@ -549,9 +717,16 @@
   canvas.addEventListener('touchend', endDraw);
 
   document.getElementById('btn-clear-canvas').addEventListener('click', clearKanaCanvas);
+  document.getElementById('btn-animate-stroke').addEventListener('click', () => {
+    const item = KANA.all.find((k) => k.id === activeKanaId) || KANA.basic[0];
+    const ch = kanaScript === 'hiragana' ? item.h : item.k;
+    animateStrokeOrder(ch);
+  });
   document.getElementById('btn-toggle-ghost').addEventListener('click', () => {
     showGhost = !showGhost;
-    document.getElementById('canvas-ghost').style.opacity = showGhost ? '1' : '0';
+    const item = KANA.all.find((k) => k.id === activeKanaId) || KANA.basic[0];
+    const ch = kanaScript === 'hiragana' ? item.h : item.k;
+    renderStrokeGuide(ch);
   });
 
   // Kana Quiz

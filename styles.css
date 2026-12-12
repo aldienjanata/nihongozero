@@ -592,9 +592,25 @@ body.dark .seg-btn.active {
 
 .draw-head {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.draw-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.stroke-status {
+  text-align: center;
+  min-height: 20px;
   margin-bottom: 8px;
+  color: var(--indigo);
+  font-weight: 600;
 }
 
 .canvas-wrap {
@@ -609,6 +625,69 @@ body.dark .seg-btn.active {
   touch-action: none;
 }
 
+.canvas-grid-lines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, transparent calc(50% - 0.5px), rgba(130, 130, 130, 0.2) calc(50% - 0.5px), rgba(130, 130, 130, 0.2) calc(50% + 0.5px), transparent calc(50% + 0.5px)),
+    linear-gradient(to bottom, transparent calc(50% - 0.5px), rgba(130, 130, 130, 0.2) calc(50% - 0.5px), rgba(130, 130, 130, 0.2) calc(50% + 0.5px), transparent calc(50% + 0.5px));
+}
+
+.stroke-guide-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.stroke-guide-svg .stroke-base {
+  fill: none;
+  stroke: rgba(110, 120, 135, 0.26);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+body.dark .stroke-guide-svg .stroke-base {
+  stroke: rgba(200, 212, 230, 0.22);
+}
+
+.stroke-guide-svg .stroke-anim {
+  fill: none;
+  stroke: var(--indigo);
+  stroke-width: 5.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.stroke-guide-svg .stroke-anim.active-stroke {
+  stroke: var(--primary);
+  stroke-width: 6;
+}
+
+.stroke-guide-svg .stroke-num-bg {
+  fill: var(--primary);
+  opacity: 0.88;
+}
+
+.stroke-guide-svg .stroke-num-txt {
+  fill: #fff;
+  font-size: 5.5px;
+  font-weight: 800;
+  font-family: 'Inter', sans-serif;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.stroke-guide-svg .stroke-pen-dot {
+  fill: var(--primary);
+  stroke: #fff;
+  stroke-width: 1.5;
+}
+
 .canvas-ghost {
   position: absolute;
   inset: 0;
@@ -616,7 +695,7 @@ body.dark .seg-btn.active {
   place-items: center;
   font-family: 'Noto Sans JP', sans-serif;
   font-size: 165px;
-  color: rgba(120, 120, 120, 0.18);
+  color: rgba(120, 120, 120, 0.14);
   pointer-events: none;
   user-select: none;
 }
